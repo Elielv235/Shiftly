@@ -17,8 +17,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<AccessConnectionFactory>();
 
 // 2. הזרקת תלויות (Dependency Injection) לשכבת השירותים
+builder.Services.AddSingleton<Shiftly.Server.Services.TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IShiftlyService, ShiftlyService>();
+builder.Services.AddScoped<ShiftlyService>();
+builder.Services.AddScoped<IShiftlyService>(sp => sp.GetRequiredService<ShiftlyService>());
+builder.Services.AddScoped<Shiftly.Server.Services.AiScheduleService>();
 builder.Services.AddScoped<BranchService>();
 
 // 3. הגדרת בקרים ו-Swagger
@@ -54,7 +57,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseAuthorization();
 app.MapControllers();
 

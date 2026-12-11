@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Shiftly.Shared.DTOs;
@@ -14,19 +15,26 @@ namespace Shiftly.Server.Controllers
     public class SupplyOrdersController : ControllerBase
     {
         private readonly IShiftlyService _shiftlyService;
+        private readonly Shiftly.Server.Services.TokenService _tokenService;
 
-        public SupplyOrdersController(IShiftlyService shiftlyService)
+        public SupplyOrdersController(IShiftlyService shiftlyService, Shiftly.Server.Services.TokenService tokenService)
         {
             _shiftlyService = shiftlyService;
+            _tokenService = tokenService;
         }
 
         private bool TryGetAuthenticatedUserId(out int userId)
         {
             userId = 0;
-            if (!Request.Headers.TryGetValue("X-User-Id", out var rawHeader))
+            if (!Request.Headers.TryGetValue("Authorization", out var authHeader))
                 return false;
 
-            return int.TryParse(rawHeader.ToString(), out userId) && userId > 0;
+            string headerValue = authHeader.ToString();
+            if (string.IsNullOrWhiteSpace(headerValue) || !headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            string token = headerValue.Substring("Bearer ".Length).Trim();
+            return _tokenService.TryGetUserId(token, out userId) && userId > 0;
         }
 
         [HttpGet]
@@ -48,6 +56,18 @@ namespace Shiftly.Server.Controllers
             var result = await _shiftlyService.CreateSupplyOrderAsync(userId, dto);
             return result.Success
                 ? Ok(result.Data)
+                : StatusCode(result.StatusCode, result.Message);
+        }
+
+        [HttpPut("{id}/status")]
+        public async Task<IActionResult> UpdateSupplyOrderStatus(int id, [FromBody] string status)
+        {
+            if (!TryGetAuthenticatedUserId(out int userId))
+                return Unauthorized("גישה לא מאומתת (401): יש להתחבר למערכת.");
+
+            var result = await _shiftlyService.UpdateSupplyOrderStatusAsync(userId, id, status);
+            return result.Success
+                ? Ok(new { message = result.Message })
                 : StatusCode(result.StatusCode, result.Message);
         }
     }

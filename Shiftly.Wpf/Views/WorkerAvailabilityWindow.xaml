@@ -83,16 +83,25 @@
             </DockPanel>
         </Border>
 
-        <!-- Availability Form -->
-        <Border Grid.Row="1" Background="#1E293B" CornerRadius="8" Padding="25">
-            <StackPanel>
-                <TextBlock Text="בחר יום עבודה לשבוע הקרוב:" Foreground="#94A3B8" Margin="0,0,0,8" FontSize="14"/>
+        <!-- Availability Form & Cycle 3 Tabs -->
+        <Border Grid.Row="1" Background="#334155" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,12"
+                Visibility="{Binding GuestBannerVisibility}">
+            <TextBlock Text="🔒 מצב אורח (Guest Demo): צפייה בלבד. פעולות הגשת זמינות והחלפת משמרת זמינות למשתמשים רשומים בלבד."
+                       Foreground="#FDE68A" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        </Border>
 
-                <!-- High-contrast, crystal-clear ComboBox for selecting target shift day -->
-                <ComboBox SelectedIndex="{Binding SelectedDayIndex, Mode=TwoWay, FallbackValue=0}" 
-                          Style="{StaticResource HighContrastDayComboBoxStyle}" 
-                          ItemContainerStyle="{StaticResource HighContrastDayItemStyle}"
-                          Width="300" HorizontalAlignment="Left" Margin="0,0,0,20">
+        <TabControl Grid.Row="2" Background="#1E293B" BorderBrush="#334155" BorderThickness="1">
+            <!-- TAB 1: WORKER AVAILABILITY -->
+            <TabItem>
+                <TabItem.Header>
+                    <TextBlock Text="📋 הגשת אילוצי זמינות" Foreground="#F59E0B" FontSize="14" FontWeight="Bold"/>
+                </TabItem.Header>
+                <Border Background="#1E293B" Padding="24">
+                    <StackPanel>
+                        <TextBlock Text="בחר יום עבודה לשבוע הקרוב:" Foreground="#94A3B8" Margin="0,0,0,8" FontSize="14"/>
+
+                        <ComboBox SelectedIndex="{Binding SelectedDayIndex, Mode=TwoWay, FallbackValue=0}" 
+                                  Width="300" HorizontalAlignment="Left" Margin="0,0,0,20">
                     <ComboBoxItem Content="יום ראשון (15/11/2026)"/>
                     <ComboBoxItem Content="יום שני (16/11/2026)"/>
                     <ComboBoxItem Content="יום שלישי (17/11/2026)"/>
@@ -195,7 +204,7 @@
         </TabControl>
 
         <!-- Status & Confirmation Message -->
-        <Border Grid.Row="2" Background="#1E293B" CornerRadius="6" Padding="10" Margin="0,15,0,0">
+        <Border Grid.Row="3" Background="#1E293B" CornerRadius="6" Padding="10" Margin="0,12,0,0">
             <TextBlock Text="{Binding StatusMessage}" Foreground="#10B981" FontWeight="Bold" HorizontalAlignment="Center"/>
         </Border>
     </Grid>

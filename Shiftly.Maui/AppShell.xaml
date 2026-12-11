@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="Shiftly.Maui.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:Shiftly.Maui.Views"
+    Shell.FlyoutBehavior="Disabled"
+    FlowDirection="RightToLeft"
+    BackgroundColor="#0F172A"
+    ForegroundColor="#F59E0B"
+    TitleColor="#F59E0B">
+
+    <ShellContent
+        Title="Shiftly - כניסה למערכת"
+        ContentTemplate="{DataTemplate views:LoginPage}"
+        Route="LoginPage" />
+
+</Shell>

@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Shiftly.Shared.DTOs;
 using Shiftly.Shared.Interfaces;
@@ -10,11 +10,13 @@ namespace Shiftly.Server.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly Shiftly.Server.Services.TokenService _tokenService;
 
         // הזרקת תלות (Dependency Injection) של חוזה השירות מהספרייה המשותפת
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, Shiftly.Server.Services.TokenService tokenService)
         {
             _authService = authService;
+            _tokenService = tokenService;
         }
 
         /// <summary>
@@ -35,6 +37,8 @@ namespace Shiftly.Server.Controllers
                 // SEC-M04: החזרת HTTP 401 במקרה של פרטים שגויים
                 return Unauthorized("שם משתמש או סיסמה שגויים.");
             }
+
+            result.Token = _tokenService.CreateToken(result.UserId);
 
             return Ok(result);
         }

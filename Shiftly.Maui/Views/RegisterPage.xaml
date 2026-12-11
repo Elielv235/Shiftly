@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Shiftly.Maui.Views.RegisterPage"
+             Title="הרשמה כעובד חדש"
+             FlowDirection="RightToLeft">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="הרשמת עובד חדש לסניף" FontSize="22" FontAttributes="Bold" TextColor="#F59E0B" />
+            <Label Text="השרת משייך אוטומטית תפקיד Worker (SEC-M11)." FontSize="12" TextColor="#94A3B8" />
+
+            <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeShape="RoundRectangle 10" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Entry Text="{Binding Username}" Placeholder="שם משתמש" />
+                    <Entry Text="{Binding Password}" IsPassword="True" Placeholder="סיסמה (מינימום 6 תווים)" />
+                    <Entry Text="{Binding FullName}" Placeholder="שם מלא" />
+                    <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="אימייל" />
+                    <Entry Text="{Binding PhoneNumber}" Keyboard="Telephone" Placeholder="טלפון" />
+
+                    <Border BackgroundColor="#7F1D1D" Stroke="#EF4444" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasError}">
+                        <Label Text="{Binding ErrorMessage}" TextColor="#FECACA" FontAttributes="Bold" />
+                    </Border>
+
+                    <Border BackgroundColor="#064E3B" Stroke="#10B981" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasStatus}">
+                        <Label Text="{Binding StatusMessage}" TextColor="#A7F3D0" FontAttributes="Bold" />
+                    </Border>
+
+                    <Button Text="צור חשבון עובד" Command="{Binding RegisterCommand}" BackgroundColor="#F59E0B" TextColor="#0F172A" FontAttributes="Bold" HeightRequest="45" />
+                    <Button Text="חזרה למסך ההתחברות" Command="{Binding BackToLoginCommand}" BackgroundColor="#334155" TextColor="White" HeightRequest="42" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -27,6 +27,11 @@ namespace Shiftly.Wpf.ViewModels
         private string _statusMessage = "טוען נתוני מרכז ניהול סבב 3...";
         private bool _isBusy;
 
+        // Stage 7.5: AI Scheduling State
+        private ObservableCollection<ProposedShiftAssignmentDto> _proposedAssignments = new();
+        private string _aiEngineStatus = "לחץ על 'הפעל שיבוץ חכם (AI)' כדי להפיק הצעת שיבוץ שבועית מהשרת.";
+        private string? _aiErrorMessage;
+
         public ManagerHubViewModel()
         {
             _apiClient = ShiftlyApiClient.Instance;
@@ -35,6 +40,8 @@ namespace Shiftly.Wpf.ViewModels
             ApproveSwapCommand = new RelayCommand(async _ => await ReviewSwapAsync(true), _ => CanReviewSwap);
             RejectSwapCommand = new RelayCommand(async _ => await ReviewSwapAsync(false), _ => CanReviewSwap);
             CreateSupplyOrderCommand = new RelayCommand(async _ => await CreateSupplyOrderAsync(), _ => CanCreateSupplyOrder);
+            GenerateAiScheduleCommand = new RelayCommand(async _ => await GenerateAiScheduleAsync(), _ => !IsBusy);
+            CommitAiScheduleCommand = new RelayCommand(async _ => await CommitAiScheduleAsync(), _ => CanCommitAiSchedule);
             OpenAdminDashboardCommand = new RelayCommand(_ => OpenAdminDashboard(), _ => IsHRAdmin);
             LogoutCommand = new RelayCommand(_ => Logout());
 
@@ -140,10 +147,38 @@ namespace Shiftly.Wpf.ViewModels
             string.IsNullOrEmpty(ItemsSummaryValidationError) &&
             !string.IsNullOrWhiteSpace(ItemsSummary);
 
+        public ObservableCollection<ProposedShiftAssignmentDto> ProposedAssignments
+        {
+            get => _proposedAssignments;
+            set
+            {
+                if (SetProperty(ref _proposedAssignments, value))
+                {
+                    RaiseCommandStates();
+                }
+            }
+        }
+
+        public string AiEngineStatus
+        {
+            get => _aiEngineStatus;
+            set => SetProperty(ref _aiEngineStatus, value);
+        }
+
+        public string? AiErrorMessage
+        {
+            get => _aiErrorMessage;
+            set => SetProperty(ref _aiErrorMessage, value);
+        }
+
+        public bool CanCommitAiSchedule => !IsBusy && ProposedAssignments.Count > 0;
+
         public ICommand RefreshAllCommand { get; }
         public ICommand ApproveSwapCommand { get; }
         public ICommand RejectSwapCommand { get; }
         public ICommand CreateSupplyOrderCommand { get; }
+        public ICommand GenerateAiScheduleCommand { get; }
+        public ICommand CommitAiScheduleCommand { get; }
         public ICommand OpenAdminDashboardCommand { get; }
         public ICommand LogoutCommand { get; }
 
@@ -178,6 +213,8 @@ namespace Shiftly.Wpf.ViewModels
             ((RelayCommand)ApproveSwapCommand).RaiseCanExecuteChanged();
             ((RelayCommand)RejectSwapCommand).RaiseCanExecuteChanged();
             ((RelayCommand)CreateSupplyOrderCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)GenerateAiScheduleCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)CommitAiScheduleCommand).RaiseCanExecuteChanged();
             ((RelayCommand)OpenAdminDashboardCommand).RaiseCanExecuteChanged();
         }
 
@@ -284,6 +321,68 @@ namespace Shiftly.Wpf.ViewModels
             else
             {
                 StatusMessage = $"שגיאה: {message}";
+            }
+        }
+
+        private async Task GenerateAiScheduleAsync()
+        {
+            AiErrorMessage = null;
+            IsBusy = true;
+            AiEngineStatus = "מפעיל מנוע שיבוץ חכם בשרת ומנתח זמינויות...";
+            StatusMessage = "מחשב הצעת שיבוץ AI בשרת...";
+
+            try
+            {
+                var response = await _apiClient.GenerateAiScheduleAsync(System.DateTime.Today);
+                if (response != null)
+                {
+                    ProposedAssignments = new ObservableCollection<ProposedShiftAssignmentDto>(response.Assignments);
+                    AiEngineStatus = $"מנוע פעיל: {response.EngineUsed} | שובצו {response.AssignedCount} מתוך {response.TotalShifts} משמרות.";
+                    StatusMessage = $"הופקה הצעת שיבוץ ({response.AssignedCount}/{response.TotalShifts} משמרות) באמצעות {response.EngineUsed}.";
+
+                    if (response.Warnings.Count > 0)
+                    {
+                        AiErrorMessage = string.Join(" | ", response.Warnings);
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                ProposedAssignments = new ObservableCollection<ProposedShiftAssignmentDto>();
+                AiErrorMessage = ex.Message;
+                AiEngineStatus = "הפקת השיבוץ נחסמה או נכשלה.";
+                StatusMessage = ex.Message;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async Task CommitAiScheduleAsync()
+        {
+            if (ProposedAssignments.Count == 0) return;
+
+            AiErrorMessage = null;
+            IsBusy = true;
+            StatusMessage = "שומר את כל השיבוצים המוצעים במסד הנתונים Access...";
+
+            try
+            {
+                await _apiClient.CommitAiScheduleAsync(ProposedAssignments.ToList());
+                StatusMessage = $"נשמרו בהצלחה {ProposedAssignments.Count} שיבוצים במסד הנתונים!";
+                AiEngineStatus = "השיבוצים נשמרו בהצלחה ב-ShiftlyDatabase.accdb.";
+                MessageBox.Show("כל השיבוצים המוצעים נשמרו בהצלחה במסד הנתונים!", "שמירת שיבוץ AI", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (System.Exception ex)
+            {
+                AiErrorMessage = ex.Message;
+                StatusMessage = ex.Message;
+                MessageBox.Show(ex.Message, "שגיאה בשמירת שיבוץ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
 

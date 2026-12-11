@@ -23,5 +23,6 @@ namespace Shiftly.Shared.Interfaces
         // Supply Orders
         Task<OperationResultDto<SupplyOrderItemDto>> CreateSupplyOrderAsync(int authenticatedUserId, SupplyOrderCreateDto order);
         Task<OperationResultDto<List<SupplyOrderItemDto>>> GetSupplyOrdersAsync(int authenticatedUserId);
+        Task<OperationResultDto> UpdateSupplyOrderStatusAsync(int authenticatedUserId, int orderId, string newStatus);
     }
 }

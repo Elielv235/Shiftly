@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Shiftly.Maui.Views.SupplyOrdersPage"
+             Title="הזמנות מלאי"
+             FlowDirection="RightToLeft">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <Border BackgroundColor="#7F1D1D" Stroke="#EF4444" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" TextColor="#FECACA" FontAttributes="Bold" />
+            </Border>
+
+            <Border BackgroundColor="#064E3B" Stroke="#10B981" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasStatus}">
+                <Label Text="{Binding StatusMessage}" TextColor="#A7F3D0" FontAttributes="Bold" />
+            </Border>
+
+            <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeShape="RoundRectangle 10" Padding="14">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="יצירת הזמנת מלאי חדשה" FontSize="16" FontAttributes="Bold" TextColor="#F59E0B" />
+                    <Editor Text="{Binding ItemsSummary}" Placeholder="פירוט פריטים וכמויות" HeightRequest="80" />
+                    <Entry Text="{Binding Notes}" Placeholder="הערות לספק (אופציונלי)" />
+                    <Button Text="שלח הזמנת מלאי" Command="{Binding CreateOrderCommand}"
+                            BackgroundColor="#F59E0B" TextColor="#0F172A" FontAttributes="Bold" HeightRequest="44" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="הזמנות מלאי בסניף" FontSize="16" FontAttributes="Bold" TextColor="#F59E0B" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="רענן" Command="{Binding RefreshCommand}" BackgroundColor="#334155" TextColor="White" Padding="12,6" />
+            </Grid>
+
+            <CollectionView ItemsSource="{Binding Orders}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeShape="RoundRectangle 8" Padding="12" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="5">
+                                <Label Text="{Binding ManagerName, StringFormat='מזמין: {0}'}" FontAttributes="Bold" TextColor="#F59E0B" />
+                                <Label Text="{Binding ItemsSummary}" FontSize="14" />
+                                <Label Text="{Binding Status, StringFormat='סטטוס: {0}'}" FontSize="12" TextColor="#10B981" />
+                                <Button Text="סמן כנמסר (Delivered)"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MarkDeliveredCommand}"
+                                        CommandParameter="{Binding .}"
+                                        BackgroundColor="#334155" TextColor="White" Padding="10,6" HorizontalOptions="Start" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

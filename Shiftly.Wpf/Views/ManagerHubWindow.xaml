@@ -230,6 +230,69 @@
                     </Grid>
                 </Grid>
             </TabItem>
+
+            <!-- TAB 3: AI SMART SCHEDULING (Stage 7.5) -->
+            <TabItem>
+                <TabItem.Header>
+                    <TextBlock Text="🤖 שיבוץ חכם (AI)" Foreground="#F59E0B" FontSize="14" FontWeight="Bold"/>
+                </TabItem.Header>
+                <Grid Margin="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Controls & Actions Bar -->
+                    <Border Grid.Row="0" Background="#0F172A" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button Content="🤖 הפעל שיבוץ חכם (AI)"
+                                        Command="{Binding GenerateAiScheduleCommand}"
+                                        Style="{StaticResource ManagerActionButtonStyle}"
+                                        Background="#F59E0B" Foreground="#0F172A" Margin="0,0,12,0"/>
+                                <Button Content="💾 אשר ושמור שיבוצים למסד הנתונים"
+                                        Command="{Binding CommitAiScheduleCommand}"
+                                        Style="{StaticResource ManagerActionButtonStyle}"
+                                        Background="#10B981" Foreground="#0F172A"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding AiEngineStatus}"
+                                       Foreground="#CBD5E1" FontSize="13" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" Margin="15,0,0,0"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Error / Security Alert Banner (e.g. 403 Forbidden) -->
+                    <TextBlock Grid.Row="1"
+                               Text="{Binding AiErrorMessage}"
+                               Foreground="#F87171" FontSize="13" FontWeight="Bold"
+                               TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                    <!-- Proposed Schedule DataGrid -->
+                    <DataGrid Grid.Row="2"
+                              ItemsSource="{Binding ProposedAssignments}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              CanUserAddRows="False"
+                              Background="#0F172A"
+                              RowBackground="#1E293B"
+                              AlternatingRowBackground="#0F172A"
+                              Foreground="White"
+                              BorderBrush="#334155"
+                              GridLinesVisibility="Horizontal"
+                              HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="תאריך" Binding="{Binding ShiftDate, StringFormat=dd/MM/yyyy}" Width="105"/>
+                            <DataGridTextColumn Header="כותרת משמרת" Binding="{Binding ShiftTitle}" Width="130"/>
+                            <DataGridTextColumn Header="התחלה" Binding="{Binding StartTime, StringFormat=hh\\:mm}" Width="75"/>
+                            <DataGridTextColumn Header="סיום" Binding="{Binding EndTime, StringFormat=hh\\:mm}" Width="75"/>
+                            <DataGridTextColumn Header="עובד משובץ" Binding="{Binding AssignedUserName}" Width="185"/>
+                            <DataGridTextColumn Header="ציון התאמה" Binding="{Binding ConfidenceScore, StringFormat=P0}" Width="95"/>
+                            <DataGridTextColumn Header="סיבת השיבוץ" Binding="{Binding MatchReason}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <!-- Status Footer -->

@@ -506,5 +506,173 @@ namespace Shiftly.Server.Services
                 return Task.FromResult(OperationResultDto<List<SupplyOrderItemDto>>.Fail(500, $"שגיאת שרת בטעינת הזמנות המלאי: {ex.Message}"));
             }
         }
+
+        public Task<OperationResultDto> UpdateSupplyOrderStatusAsync(int authenticatedUserId, int orderId, string newStatus)
+        {
+            try
+            {
+                using var connection = _connectionFactory.CreateOpenConnection();
+
+                var currentUser = GetActiveUserFromDb(connection, authenticatedUserId);
+                if (currentUser == null)
+                    return Task.FromResult(OperationResultDto.Fail(401, "גישה לא מאומתת: יש להתחבר עם חשבון פעיל."));
+
+                if (!IsManagerRole(currentUser))
+                    return Task.FromResult(OperationResultDto.Fail(403, "גישה נדחתה (403): עדכון סטטוס הזמנה שמור למנהל משמרת או HRAdmin בלבד."));
+
+                if (orderId <= 0 || (newStatus != "Pending" && newStatus != "Delivered" && newStatus != "Cancelled"))
+                    return Task.FromResult(OperationResultDto.Fail(400, "מזהה הזמנה או סטטוס אינם תקינים."));
+
+                using var cmd = new OleDbCommand("UPDATE [SupplyOrders] SET [Status] = ? WHERE [OrderId] = ?", connection);
+                cmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.VarWChar, Value = newStatus });
+                cmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Integer, Value = orderId });
+
+                if (cmd.ExecuteNonQuery() == 0)
+                    return Task.FromResult(OperationResultDto.Fail(404, "הזמנת המלאי לא נמצאה."));
+
+                return Task.FromResult(OperationResultDto.Ok($"סטטוס ההזמנה עודכן ל-{newStatus}."));
+            }
+            catch (Exception ex)
+            {
+                return Task.FromResult(OperationResultDto.Fail(500, $"שגיאת שרת בעדכון הזמנת המלאי: {ex.Message}"));
+            }
+        }
+
+        // =========================================================================
+        // STAGE 7.5: AI SCHEDULER DATA ACCESS HELPERS (Access .accdb / OleDb)
+        // =========================================================================
+
+        public sealed record ShiftRecord(int ShiftId, DateTime ShiftDate, string ShiftType, string Title, TimeSpan StartTime, TimeSpan EndTime, int RequiredWorkers);
+        public sealed record AvailabilityRecord(int UserId, DateTime TargetDate, bool CanWorkMorning, bool CanWorkEvening, string Status);
+        public sealed record WorkerRecord(int UserId, string FullName, string RoleName);
+
+        public WorkerRecord? GetUserById(int userId)
+        {
+            if (userId <= 0) return null;
+
+            using var connection = _connectionFactory.CreateOpenConnection();
+            var info = GetActiveUserFromDb(connection, userId);
+            return info == null ? null : new WorkerRecord(info.UserId, info.FullName, info.RoleName);
+        }
+
+        public Task<List<ShiftRecord>> GetShiftsAsync()
+        {
+            var shifts = new List<ShiftRecord>();
+            using var connection = _connectionFactory.CreateOpenConnection();
+            using var cmd = new OleDbCommand(
+                "SELECT [ShiftId], [ShiftDate], [ShiftType], [RequiredWorkers] FROM [Shifts] ORDER BY [ShiftDate] ASC, [ShiftId] ASC",
+                connection);
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                string shiftType = reader.GetString(2);
+                var (title, start, end) = MapShiftTypeMetadata(shiftType);
+                shifts.Add(new ShiftRecord(
+                    reader.GetInt32(0),
+                    reader.GetDateTime(1),
+                    shiftType,
+                    title,
+                    start,
+                    end,
+                    reader.GetInt32(3)));
+            }
+
+            return Task.FromResult(shifts);
+        }
+
+        public Task<List<AvailabilityRecord>> GetWorkerAvailabilitiesAsync()
+        {
+            var list = new List<AvailabilityRecord>();
+            using var connection = _connectionFactory.CreateOpenConnection();
+            using var cmd = new OleDbCommand(
+                "SELECT [UserId], [TargetDate], [CanWorkMorning], [CanWorkEvening], [Status] FROM [Availabilities]",
+                connection);
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                list.Add(new AvailabilityRecord(
+                    reader.GetInt32(0),
+                    reader.GetDateTime(1),
+                    reader.GetBoolean(2),
+                    reader.GetBoolean(3),
+                    reader.GetString(4)));
+            }
+
+            return Task.FromResult(list);
+        }
+
+        public Task<List<WorkerRecord>> GetActiveWorkersAsync()
+        {
+            var workers = new List<WorkerRecord>();
+            using var connection = _connectionFactory.CreateOpenConnection();
+            using var cmd = new OleDbCommand(
+                @"SELECT u.[UserId], u.[FullName], r.[RoleName]
+                  FROM [Users] u INNER JOIN [Roles] r ON u.[RoleId] = r.[RoleId]
+                  WHERE u.[IsActive] = True AND r.[RoleName] IN ('Worker', 'ShiftManager')
+                  ORDER BY u.[UserId] ASC",
+                connection);
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                workers.Add(new WorkerRecord(
+                    reader.GetInt32(0),
+                    reader.GetString(1),
+                    reader.GetString(2)));
+            }
+
+            return Task.FromResult(workers);
+        }
+
+        public Task SaveShiftAssignmentsAsync(int assignedByUserId, List<ProposedShiftAssignmentDto> assignments)
+        {
+            if (assignments == null || assignments.Count == 0)
+                return Task.CompletedTask;
+
+            using var connection = _connectionFactory.CreateOpenConnection();
+            using var transaction = connection.BeginTransaction();
+            try
+            {
+                DateTime now = StripMilliseconds(DateTime.Now);
+
+                foreach (var item in assignments)
+                {
+                    if (item.ShiftId <= 0 || item.AssignedUserId <= 0)
+                        continue;
+
+                    using var insertCmd = new OleDbCommand(
+                        @"INSERT INTO [ShiftAssignments] ([ShiftId], [UserId], [AssignedByUserId], [AssignedAt], [IsConfirmed])
+                          VALUES (?, ?, ?, ?, ?)",
+                        connection,
+                        transaction);
+
+                    insertCmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Integer, Value = item.ShiftId });
+                    insertCmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Integer, Value = item.AssignedUserId });
+                    insertCmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Integer, Value = assignedByUserId });
+                    insertCmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Date,    Value = now });
+                    insertCmd.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.Boolean, Value = true });
+                    insertCmd.ExecuteNonQuery();
+                }
+
+                transaction.Commit();
+                return Task.CompletedTask;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+        private static (string Title, TimeSpan Start, TimeSpan End) MapShiftTypeMetadata(string shiftType) =>
+            shiftType switch
+            {
+                "Morning" => ("משמרת בוקר", new TimeSpan(7, 0, 0), new TimeSpan(15, 30, 0)),
+                "Evening" => ("משמרת ערב", new TimeSpan(15, 30, 0), new TimeSpan(23, 30, 0)),
+                "Night"   => ("משמרת לילה", new TimeSpan(23, 30, 0), new TimeSpan(7, 0, 0)),
+                _         => (shiftType, new TimeSpan(8, 0, 0), new TimeSpan(16, 0, 0))
+            };
     }
 }

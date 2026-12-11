@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Node / Svelte / Vite
+node_modules/
+Shiftly.Web/dist/
+Shiftly.Web/.vite/

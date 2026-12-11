@@ -270,9 +270,9 @@ namespace Shiftly.Wpf.Services
 
         private void AttachUserIdentityHeader(HttpRequestMessage request)
         {
-            if (CurrentUser != null && CurrentUser.UserId > 0)
+            if (CurrentUser != null && !string.IsNullOrWhiteSpace(CurrentUser.Token))
             {
-                request.Headers.Add("X-User-Id", CurrentUser.UserId.ToString());
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", CurrentUser.Token);
             }
         }
 
@@ -467,6 +467,46 @@ namespace Shiftly.Wpf.Services
             {
                 return OperationResultDto<SupplyOrderItemDto>.Fail(500, $"שגיאת תקשורת עם השרת: {ex.Message}");
             }
+        }
+
+        // =========================================================================
+        // STAGE 7.5: AI SCHEDULING REST API METHODS (Bearer Token Protected)
+        // =========================================================================
+
+        public async Task<AiScheduleResponseDto?> GenerateAiScheduleAsync(DateTime weekStart)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/AiSchedule/generate")
+            {
+                Content = JsonContent.Create(new AiScheduleRequestDto { WeekStartDate = weekStart })
+            };
+            AttachUserIdentityHeader(request);
+
+            var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                throw new InvalidOperationException(FormatServerError((int)response.StatusCode, errorBody));
+            }
+
+            return await response.Content.ReadFromJsonAsync<AiScheduleResponseDto>(_jsonOptions);
+        }
+
+        public async Task<bool> CommitAiScheduleAsync(List<ProposedShiftAssignmentDto> assignments)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/AiSchedule/commit")
+            {
+                Content = JsonContent.Create(new CommitScheduleRequestDto { Assignments = assignments })
+            };
+            AttachUserIdentityHeader(request);
+
+            var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                throw new InvalidOperationException(FormatServerError((int)response.StatusCode, errorBody));
+            }
+
+            return true;
         }
     }
 }

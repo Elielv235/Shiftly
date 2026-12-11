@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Shiftly.Maui.Views.DashboardPage"
+             Title="Shiftly - מסך הבית"
+             FlowDirection="RightToLeft">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+            <Border BackgroundColor="#1E293B" Stroke="#F59E0B" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                        <Label Text="{Binding UserDisplayName}" FontSize="20" FontAttributes="Bold" TextColor="#F59E0B" />
+                        <Label Text="{Binding RoleDisplayName}" FontSize="13" TextColor="#CBD5E1" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="התנתק" Command="{Binding LogoutCommand}"
+                            BackgroundColor="#EF4444" TextColor="White" FontAttributes="Bold"
+                            CornerRadius="8" VerticalOptions="Center" Padding="14,8" />
+                </Grid>
+            </Border>
+
+            <Label Text="ניווט מהיר למודולי המערכת" FontSize="16" FontAttributes="Bold" TextColor="#94A3B8" />
+
+            <Button Text="📋 זמינות ומשמרות (Availabilities)"
+                    Command="{Binding OpenAvailabilitiesCommand}"
+                    BackgroundColor="#1E293B" TextColor="#F8FAFC" BorderColor="#334155" BorderWidth="1"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="10" HeightRequest="56" />
+
+            <Button Text="🔄 חילופי משמרות (ShiftSwaps)"
+                    Command="{Binding OpenShiftSwapsCommand}"
+                    BackgroundColor="#1E293B" TextColor="#F8FAFC" BorderColor="#334155" BorderWidth="1"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="10" HeightRequest="56" />
+
+            <Button Text="📦 הזמנות מלאי (SupplyOrders)"
+                    Command="{Binding OpenSupplyOrdersCommand}"
+                    BackgroundColor="#1E293B" TextColor="#F8FAFC" BorderColor="#334155" BorderWidth="1"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="10" HeightRequest="56" />
+
+            <Button Text="👥 פאנל ניהול ומשתמשים (Admin)"
+                    Command="{Binding OpenAdminUsersCommand}"
+                    BackgroundColor="#1E293B" TextColor="#F59E0B" BorderColor="#F59E0B" BorderWidth="1"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="10" HeightRequest="56" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

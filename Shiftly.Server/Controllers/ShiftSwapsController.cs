@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Shiftly.Shared.DTOs;
@@ -14,19 +15,26 @@ namespace Shiftly.Server.Controllers
     public class ShiftSwapsController : ControllerBase
     {
         private readonly IShiftlyService _shiftlyService;
+        private readonly Shiftly.Server.Services.TokenService _tokenService;
 
-        public ShiftSwapsController(IShiftlyService shiftlyService)
+        public ShiftSwapsController(IShiftlyService shiftlyService, Shiftly.Server.Services.TokenService tokenService)
         {
             _shiftlyService = shiftlyService;
+            _tokenService = tokenService;
         }
 
         private bool TryGetAuthenticatedUserId(out int userId)
         {
             userId = 0;
-            if (!Request.Headers.TryGetValue("X-User-Id", out var rawHeader))
+            if (!Request.Headers.TryGetValue("Authorization", out var authHeader))
                 return false;
 
-            return int.TryParse(rawHeader.ToString(), out userId) && userId > 0;
+            string headerValue = authHeader.ToString();
+            if (string.IsNullOrWhiteSpace(headerValue) || !headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            string token = headerValue.Substring("Bearer ".Length).Trim();
+            return _tokenService.TryGetUserId(token, out userId) && userId > 0;
         }
 
         [HttpGet("my-assignments")]

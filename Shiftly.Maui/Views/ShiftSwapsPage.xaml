@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Shiftly.Maui.Views.ShiftSwapsPage"
+             Title="חילופי משמרות"
+             FlowDirection="RightToLeft">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <Border BackgroundColor="#7F1D1D" Stroke="#EF4444" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" TextColor="#FECACA" FontAttributes="Bold" />
+            </Border>
+
+            <Border BackgroundColor="#064E3B" Stroke="#10B981" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasStatus}">
+                <Label Text="{Binding StatusMessage}" TextColor="#A7F3D0" FontAttributes="Bold" />
+            </Border>
+
+            <!-- Create Swap Request (Worker / Employee) -->
+            <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeShape="RoundRectangle 10" Padding="14">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="הגשת בקשת החלפת משמרת" FontSize="16" FontAttributes="Bold" TextColor="#F59E0B" />
+
+                    <Label Text="בחר משמרת משובצת:" FontSize="12" TextColor="#94A3B8" />
+                    <Picker ItemsSource="{Binding MyAssignments}"
+                            SelectedItem="{Binding SelectedAssignment}"
+                            ItemDisplayBinding="{Binding ShiftDate, StringFormat='{0:dd/MM/yyyy}'}"
+                            BackgroundColor="#0F172A" TextColor="White" />
+
+                    <Label Text="בחר עובד מחליף:" FontSize="12" TextColor="#94A3B8" />
+                    <Picker ItemsSource="{Binding Coworkers}"
+                            SelectedItem="{Binding SelectedCoworker}"
+                            ItemDisplayBinding="{Binding FullName}"
+                            BackgroundColor="#0F172A" TextColor="White" />
+
+                    <Entry Text="{Binding Reason}" Placeholder="סיבת ההחלפה (לפחות 3 תווים)" />
+                    <Button Text="שלח בקשת החלפה" Command="{Binding CreateSwapCommand}"
+                            BackgroundColor="#F59E0B" TextColor="#0F172A" FontAttributes="Bold" HeightRequest="44" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Pending Swap Requests (Manager Review — 403 for Worker, 401 for Guest) -->
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="בקשות החלפה ממתינות (אישור מנהל)" FontSize="16" FontAttributes="Bold" TextColor="#F59E0B" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="רענן" Command="{Binding RefreshCommand}" BackgroundColor="#334155" TextColor="White" Padding="12,6" />
+            </Grid>
+
+            <CollectionView ItemsSource="{Binding PendingSwaps}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeShape="RoundRectangle 8" Padding="12" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding RequesterName, StringFormat='מבקש: {0}'}" FontAttributes="Bold" TextColor="#F59E0B" />
+                                <Label Text="{Binding TargetWorkerName, StringFormat='מחליף: {0}'}" FontSize="13" />
+                                <Label Text="{Binding ShiftDate, StringFormat='תאריך: {0:dd/MM/yyyy}'}" FontSize="12" TextColor="#94A3B8" />
+                                <Label Text="{Binding Reason, StringFormat='סיבה: {0}'}" FontSize="13" />
+                                <HorizontalStackLayout Spacing="10" Margin="0,6,0,0">
+                                    <Button Text="אשר"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ApproveSwapCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#10B981" TextColor="#0F172A" FontAttributes="Bold" Padding="14,6" />
+                                    <Button Text="דחה"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.RejectSwapCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#EF4444" TextColor="White" FontAttributes="Bold" Padding="14,6" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Shiftly.Maui.Views.LoginPage"
+             Title="Shiftly - כניסה למערכת"
+             FlowDirection="RightToLeft"
+             Shell.NavBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16" VerticalOptions="Center">
+            <Label Text="🍔 Shiftly" FontSize="34" FontAttributes="Bold" TextColor="#F59E0B" HorizontalOptions="Center" />
+            <Label Text="אפליקציית מובייל לניהול משמרות ומלאי (שלב 8)" FontSize="14" TextColor="#94A3B8" HorizontalOptions="Center" />
+
+            <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="שם משתמש:" TextColor="#94A3B8" FontSize="13" />
+                    <Entry Text="{Binding Username}" Placeholder="הזן שם משתמש (לדוגמה: admin / shiftmgr / worker1)" />
+
+                    <Label Text="סיסמה:" TextColor="#94A3B8" FontSize="13" />
+                    <Entry Text="{Binding Password}" IsPassword="True" Placeholder="הזן סיסמה" />
+
+                    <Border BackgroundColor="#7F1D1D" Stroke="#EF4444" StrokeThickness="1" StrokeShape="RoundRectangle 8" Padding="10"
+                            IsVisible="{Binding HasError}">
+                        <Label Text="{Binding ErrorMessage}" TextColor="#FECACA" FontAttributes="Bold" />
+                    </Border>
+
+                    <Button Text="התחבר למערכת"
+                            Command="{Binding LoginCommand}"
+                            BackgroundColor="#F59E0B"
+                            TextColor="#0F172A"
+                            FontAttributes="Bold"
+                            CornerRadius="8"
+                            HeightRequest="46" />
+
+                    <Button Text="הרשמה כעובד חדש"
+                            Command="{Binding GoToRegisterCommand}"
+                            BackgroundColor="#334155"
+                            TextColor="#F8FAFC"
+                            FontAttributes="Bold"
+                            CornerRadius="8"
+                            HeightRequest="44" />
+
+                    <Button Text="כניסה כאורח (ללא התחברות)"
+                            Command="{Binding GuestLoginCommand}"
+                            BackgroundColor="#1E3A8A"
+                            TextColor="#FFFFFF"
+                            FontAttributes="Bold"
+                            CornerRadius="8"
+                            HeightRequest="44" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#F59E0B" />
+            <Label Text="{Binding ServerUrlInfo}" FontSize="11" TextColor="#64748B" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
