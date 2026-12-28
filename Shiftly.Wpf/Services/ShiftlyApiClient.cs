@@ -508,5 +508,24 @@ namespace Shiftly.Wpf.Services
 
             return true;
         }
+
+        public async Task<(int StatusCode, string Message)> CheckAdminAccessAsync()
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, "api/admin/users");
+                AttachUserIdentityHeader(request);
+
+                var response = await _httpClient.SendAsync(request);
+                int statusCode = (int)response.StatusCode;
+                string body = (await response.Content.ReadAsStringAsync()).Trim().Trim('"');
+
+                return (statusCode, string.IsNullOrWhiteSpace(body) ? response.ReasonPhrase ?? string.Empty : body);
+            }
+            catch (Exception ex)
+            {
+                return (500, $"שגיאת תקשורת עם השרת: {ex.Message}");
+            }
+        }
     }
 }

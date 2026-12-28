@@ -6,6 +6,13 @@
              FlowDirection="RightToLeft">
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Button Grid.Column="0" Text="← חזור" Command="{Binding GoBackCommand}"
+                        BackgroundColor="#1E293B" TextColor="#F59E0B" BorderColor="#F59E0B" BorderWidth="1"
+                        FontAttributes="Bold" CornerRadius="8" Padding="12,6" />
+                <Label Grid.Column="1" Text="הזמנות מלאי" FontSize="18" FontAttributes="Bold" TextColor="#F59E0B" VerticalOptions="Center" />
+            </Grid>
+
             <Border BackgroundColor="#7F1D1D" Stroke="#EF4444" StrokeShape="RoundRectangle 8" Padding="10" IsVisible="{Binding HasError}">
                 <Label Text="{Binding ErrorMessage}" TextColor="#FECACA" FontAttributes="Bold" />
             </Border>

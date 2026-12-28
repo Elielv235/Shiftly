@@ -7,7 +7,7 @@
         "Action": "Start"
       },
       {
-        "Path": "Shiftly.Wpf\\Shiftly.Wpf.csproj",
+        "Path": "Shiftly.Maui\\Shiftly.Maui.csproj",
         "Action": "Start"
       }
     ]

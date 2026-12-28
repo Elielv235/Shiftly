@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Microsoft.Maui.Controls;
 
 namespace Shiftly.Maui.ViewModels
 {
@@ -9,6 +11,16 @@ namespace Shiftly.Maui.ViewModels
         private bool _isBusy;
         private string? _errorMessage;
         private string? _statusMessage;
+
+        public BaseViewModel()
+        {
+            GoBackCommand = new Command(async () =>
+            {
+                await Shell.Current.GoToAsync($"//{nameof(Views.DashboardPage)}");
+            });
+        }
+
+        public ICommand GoBackCommand { get; }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

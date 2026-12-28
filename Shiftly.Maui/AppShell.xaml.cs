@@ -9,9 +9,7 @@ namespace Shiftly.Maui
         {
             InitializeComponent();
 
-            Routing.RegisterRoute(nameof(LoginPage), typeof(LoginPage));
             Routing.RegisterRoute(nameof(RegisterPage), typeof(RegisterPage));
-            Routing.RegisterRoute(nameof(DashboardPage), typeof(DashboardPage));
             Routing.RegisterRoute(nameof(AvailabilitiesPage), typeof(AvailabilitiesPage));
             Routing.RegisterRoute(nameof(ShiftSwapsPage), typeof(ShiftSwapsPage));
             Routing.RegisterRoute(nameof(SupplyOrdersPage), typeof(SupplyOrdersPage));

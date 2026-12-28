@@ -54,7 +54,7 @@ namespace Shiftly.Maui.ViewModels
             try
             {
                 await _apiClient.LoginAsync(Username, Password);
-                await Shell.Current.GoToAsync(nameof(DashboardPage));
+                await Shell.Current.GoToAsync($"//{nameof(DashboardPage)}");
             }
             catch (Exception ex)
             {
@@ -70,7 +70,7 @@ namespace Shiftly.Maui.ViewModels
         {
             ErrorMessage = null;
             _apiClient.SetGuestMode();
-            await Shell.Current.GoToAsync(nameof(DashboardPage));
+            await Shell.Current.GoToAsync($"//{nameof(DashboardPage)}");
         }
     }
 }

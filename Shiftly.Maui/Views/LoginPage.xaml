@@ -13,7 +13,7 @@
             <Border BackgroundColor="#1E293B" Stroke="#334155" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="18">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="שם משתמש:" TextColor="#94A3B8" FontSize="13" />
-                    <Entry Text="{Binding Username}" Placeholder="הזן שם משתמש (לדוגמה: admin / shiftmgr / worker1)" />
+                    <Entry Text="{Binding Username}" Placeholder="הזן שם משתמש" />
 
                     <Label Text="סיסמה:" TextColor="#94A3B8" FontSize="13" />
                     <Entry Text="{Binding Password}" IsPassword="True" Placeholder="הזן סיסמה" />

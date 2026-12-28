@@ -3,11 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Shiftly.Wpf.ViewModels"
         Title="Shiftly - הרשמת עובד חדש" 
-        Height="700" Width="480"
+        Height="860" Width="480"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgDarkBrush}"
         FlowDirection="RightToLeft"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize">
     
     <Window.DataContext>
         <vm:RegisterViewModel/>

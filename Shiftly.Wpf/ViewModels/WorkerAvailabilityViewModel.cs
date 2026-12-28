@@ -42,6 +42,7 @@ namespace Shiftly.Wpf.ViewModels
             SubmitCommand = new RelayCommand(async _ => await SubmitAsync(), _ => CanSubmit());
             RefreshScheduleCommand = new RelayCommand(async _ => await LoadScheduleAsync(), _ => !IsBusy && !IsGuest);
             SubmitSwapCommand = new RelayCommand(async _ => await SubmitSwapAsync(), _ => CanSubmitSwap());
+            OpenAdminPanelCommand = new RelayCommand(async _ => await CheckAdminPanelAccessAsync(), _ => !IsBusy);
             LogoutCommand = new RelayCommand(_ => Logout());
 
             if (IsGuest)
@@ -203,6 +204,7 @@ namespace Shiftly.Wpf.ViewModels
         public ICommand SubmitCommand { get; }
         public ICommand RefreshScheduleCommand { get; }
         public ICommand SubmitSwapCommand { get; }
+        public ICommand OpenAdminPanelCommand { get; }
         public ICommand LogoutCommand { get; }
 
         private bool CanSubmit() => !IsBusy && !IsGuest && (CanWorkMorning || CanWorkEvening);
@@ -366,6 +368,38 @@ namespace Shiftly.Wpf.ViewModels
             else
             {
                 StatusMessage = $"שגיאה: {message}";
+            }
+        }
+
+        private async Task CheckAdminPanelAccessAsync()
+        {
+            IsBusy = true;
+            StatusMessage = "בודק הרשאת גישה לפאנל הניהול מול השרת...";
+            var (statusCode, serverMsg) = await _apiClient.CheckAdminAccessAsync();
+            IsBusy = false;
+
+            if (statusCode == 200)
+            {
+                var adminWin = new Views.AdminDashboardWindow();
+                adminWin.Show();
+                Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w is Views.WorkerAvailabilityWindow)?.Close();
+            }
+            else if (statusCode == 401)
+            {
+                string msg = $"401 Unauthorized — נדרשת התחברות עם אסימון (Bearer Token) תקף.\n\nתגובת השרת: {serverMsg}";
+                StatusMessage = "401 Unauthorized — הגישה לפאנל הניהול נחסמה (אין Token).";
+                MessageBox.Show(msg, "חסימת אבטחה (401 Unauthorized)", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            else if (statusCode == 403)
+            {
+                string msg = $"403 Forbidden — אין לך הרשאת מנהל לגשת לפאנל הניהול.\n\nתגובת השרת: {serverMsg}";
+                StatusMessage = "403 Forbidden — הגישה לפאנל הניהול נחסמה על ידי השרת.";
+                MessageBox.Show(msg, "חסימת אבטחה (403 Forbidden)", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            else
+            {
+                StatusMessage = $"שגיאה ({statusCode}): {serverMsg}";
+                MessageBox.Show(StatusMessage, "שגיאת שרת", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
