@@ -24,44 +24,39 @@ namespace Shiftly.Server.Controllers
             _tokenService = tokenService;
         }
 
-        private bool TryResolveRole(string? headerRole, out string resolvedRole, out IActionResult? errorResult)
+        private bool TryResolveRole(out string resolvedRole, out IActionResult? errorResult)
         {
-            resolvedRole = headerRole ?? string.Empty;
+            resolvedRole = string.Empty;
             errorResult = null;
 
-            if (Request.Headers.TryGetValue("Authorization", out var authHeader))
-            {
-                string headerValue = authHeader.ToString();
-                if (!headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                {
-                    errorResult = Unauthorized("401 Unauthorized: פורמט אסימון לא תקין.");
-                    return false;
-                }
-
-                string token = headerValue.Substring("Bearer ".Length).Trim();
-                if (!_tokenService.TryGetUserId(token, out int userId))
-                {
-                    errorResult = Unauthorized("401 Unauthorized: יש להתחבר למערכת עם אסימון בתוקף.");
-                    return false;
-                }
-
-                var user = _shiftlyService.GetUserById(userId);
-                if (user == null)
-                {
-                    errorResult = Unauthorized("401 Unauthorized: המשתמש לא נמצא או שאינו פעיל.");
-                    return false;
-                }
-
-                resolvedRole = user.RoleName;
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(resolvedRole))
+            if (!Request.Headers.TryGetValue("Authorization", out var authHeader))
             {
                 errorResult = Unauthorized("401 Unauthorized: חובה להתחבר למערכת.");
                 return false;
             }
 
+            string headerValue = authHeader.ToString();
+            if (!headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                errorResult = Unauthorized("401 Unauthorized: פורמט אסימון לא תקין.");
+                return false;
+            }
+
+            string token = headerValue.Substring("Bearer ".Length).Trim();
+            if (!_tokenService.TryGetUserId(token, out int userId))
+            {
+                errorResult = Unauthorized("401 Unauthorized: יש להתחבר למערכת עם אסימון בתוקף.");
+                return false;
+            }
+
+            var user = _shiftlyService.GetUserById(userId);
+            if (user == null)
+            {
+                errorResult = Unauthorized("401 Unauthorized: המשתמש לא נמצא או שאינו פעיל.");
+                return false;
+            }
+
+            resolvedRole = user.RoleName;
             return true;
         }
 
@@ -69,9 +64,9 @@ namespace Shiftly.Server.Controllers
         /// שליפת רשימת כל העובדים - שמור ל-HRAdmin בלבד (SEC-M08)
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetAllUsers([FromHeader(Name = "X-User-Role")] string? role)
+        public async Task<IActionResult> GetAllUsers()
         {
-            if (!TryResolveRole(role, out string resolvedRole, out var errorResult))
+            if (!TryResolveRole(out string resolvedRole, out var errorResult))
                 return errorResult!;
 
             if (resolvedRole != "HRAdmin")
@@ -87,9 +82,9 @@ namespace Shiftly.Server.Controllers
         /// עדכון הרשאת משתמש (Worker/ShiftManager/HRAdmin) - שמור ל-HRAdmin בלבד (SEC-M13)
         /// </summary>
         [HttpPut("{id}/role")]
-        public async Task<IActionResult> UpdateUserRole(int id, [FromBody] UpdateRoleDTO dto, [FromHeader(Name = "X-User-Role")] string? role)
+        public async Task<IActionResult> UpdateUserRole(int id, [FromBody] UpdateRoleDTO dto)
         {
-            if (!TryResolveRole(role, out string resolvedRole, out var errorResult))
+            if (!TryResolveRole(out string resolvedRole, out var errorResult))
                 return errorResult!;
 
             if (resolvedRole != "HRAdmin")
@@ -112,6 +107,14 @@ namespace Shiftly.Server.Controllers
         [HttpPut("{id}/status")]
         public async Task<IActionResult> ToggleUserStatus(int id, [FromBody] bool isActive)
         {
+            if (!TryResolveRole(out string resolvedRole, out var errorResult))
+                return errorResult!;
+
+            if (resolvedRole != "HRAdmin")
+            {
+                return StatusCode(403, "403 Forbidden: גישה נדחתה: שינוי סטטוס עובד שמור לאדמין בלבד.");
+            }
+
             bool updated = await _authService.UpdateUserStatusAsync(id, isActive);
             if (!updated) return NotFound();
             return Ok(new { message = "Status updated successfully", isActive });

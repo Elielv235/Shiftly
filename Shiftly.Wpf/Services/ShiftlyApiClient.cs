@@ -104,7 +104,7 @@ namespace Shiftly.Wpf.Services
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, "api/admin/users");
-                request.Headers.Add("X-User-Role", CurrentUser?.RoleName ?? "HRAdmin");
+                AttachUserIdentityHeader(request);
                 var response = await _httpClient.SendAsync(request);
                 if (response.IsSuccessStatusCode)
                 {
@@ -121,7 +121,7 @@ namespace Shiftly.Wpf.Services
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, "api/admin/users");
-                request.Headers.Add("X-User-Role", roleHeader);
+                AttachUserIdentityHeader(request);
 
                 var response = await _httpClient.SendAsync(request);
                 if (response.IsSuccessStatusCode)
@@ -153,7 +153,7 @@ namespace Shiftly.Wpf.Services
                 };
 
                 using var request = new HttpRequestMessage(HttpMethod.Put, $"api/admin/users/{userId}/role");
-                request.Headers.Add("X-User-Role", CurrentUser?.RoleName ?? "HRAdmin");
+                AttachUserIdentityHeader(request);
                 request.Content = JsonContent.Create(new UpdateRoleDTO { RoleId = roleId });
 
                 var response = await _httpClient.SendAsync(request);
@@ -167,7 +167,7 @@ namespace Shiftly.Wpf.Services
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Put, $"api/admin/users/{targetUserId}/role");
-                request.Headers.Add("X-User-Role", roleHeader);
+                AttachUserIdentityHeader(request);
                 request.Content = JsonContent.Create(new UpdateRoleDTO { RoleId = newRoleId });
 
                 var response = await _httpClient.SendAsync(request);
@@ -191,8 +191,7 @@ namespace Shiftly.Wpf.Services
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, "api/admin/users");
-                // שולחים בקשת ניהול עובדים עם Role מזויף Worker כדי להוכיח שהשרת חוסם ב-403
-                request.Headers.Add("X-User-Role", "Worker");
+                AttachUserIdentityHeader(request);
 
                 var response = await _httpClient.SendAsync(request);
                 if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
@@ -214,7 +213,7 @@ namespace Shiftly.Wpf.Services
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, "api/admin/stats");
-                request.Headers.Add("X-User-Role", CurrentUser?.RoleName ?? "HRAdmin");
+                AttachUserIdentityHeader(request);
                 var response = await _httpClient.SendAsync(request);
                 if (response.IsSuccessStatusCode)
                 {
@@ -230,8 +229,10 @@ namespace Shiftly.Wpf.Services
         {
             try
             {
-                var content = new StringContent(JsonSerializer.Serialize(isActive), Encoding.UTF8, "application/json");
-                var response = await _httpClient.PutAsync($"api/admin/users/{userId}/status", content);
+                using var request = new HttpRequestMessage(HttpMethod.Put, $"api/admin/users/{userId}/status");
+                AttachUserIdentityHeader(request);
+                request.Content = new StringContent(JsonSerializer.Serialize(isActive), Encoding.UTF8, "application/json");
+                var response = await _httpClient.SendAsync(request);
                 return response.IsSuccessStatusCode;
             }
             catch { return false; }

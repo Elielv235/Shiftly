@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Runtime.Versioning;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Shiftly.Shared.DTOs;
@@ -36,13 +40,18 @@ namespace Shiftly.Server.Services
 
             // Server-only AI API Key check — never sent to WPF
             string? aiApiKey = _configuration["AiSettings:AiApiKey"];
+            string endpoint = _configuration["AiSettings:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
+            string model = _configuration["AiSettings:Model"] ?? "gpt-4o-mini";
 
             if (!string.IsNullOrWhiteSpace(aiApiKey))
             {
                 try
                 {
-                    // Placeholder for external AI provider call; catches any failure and falls back safely
-                    throw new InvalidOperationException("External AI provider unreachable or key rejected.");
+                    var liveResult = await TryCallExternalAiAsync(endpoint, model, aiApiKey, weekStart, shifts, availabilities, users);
+                    if (liveResult != null && liveResult.Assignments.Count > 0)
+                    {
+                        return liveResult;
+                    }
                 }
                 catch
                 {
@@ -51,6 +60,48 @@ namespace Shiftly.Server.Services
             }
 
             return BuildHeuristicSchedule(weekStart, shifts, availabilities, users);
+        }
+
+        private static async Task<AiScheduleResponseDto?> TryCallExternalAiAsync(
+            string endpoint,
+            string model,
+            string apiKey,
+            DateTime weekStart,
+            List<ShiftlyService.ShiftRecord> shifts,
+            List<ShiftlyService.AvailabilityRecord> availabilities,
+            List<ShiftlyService.WorkerRecord> users)
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            var payload = new
+            {
+                model,
+                temperature = 0.2,
+                messages = new object[]
+                {
+                    new { role = "system", content = "Return JSON: { \"assignments\": [ { \"shiftId\": int, \"assignedUserId\": int, \"matchReason\": string, \"confidenceScore\": number } ] }" },
+                    new { role = "user", content = JsonSerializer.Serialize(new { weekStart, shifts, availabilities, users }) }
+                }
+            };
+
+            using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            using var httpResp = await client.PostAsync(endpoint, content);
+            if (!httpResp.IsSuccessStatusCode) return null;
+
+            string rawJson = await httpResp.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(rawJson);
+            string? text = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
+            if (string.IsNullOrWhiteSpace(text)) return null;
+
+            var parsed = JsonSerializer.Deserialize<AiScheduleResponseDto>(text, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (parsed == null) return null;
+
+            parsed.WeekStartDate = weekStart;
+            parsed.TotalShifts = shifts.Count;
+            parsed.AssignedCount = parsed.Assignments.Count;
+            parsed.EngineUsed = $"External AI Provider ({model})";
+            return parsed;
         }
 
         private static AiScheduleResponseDto BuildHeuristicSchedule(

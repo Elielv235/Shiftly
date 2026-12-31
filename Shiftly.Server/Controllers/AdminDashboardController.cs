@@ -24,33 +24,25 @@ namespace Shiftly.Server.Controllers
         }
 
         [HttpGet("stats")]
-        public async Task<ActionResult<DashboardStatsDTO>> GetDashboardStats([FromHeader(Name = "X-User-Role")] string? userRole)
+        public async Task<ActionResult<DashboardStatsDTO>> GetDashboardStats()
         {
-            string? resolvedRole = userRole;
-
-            if (Request.Headers.TryGetValue("Authorization", out var authHeader))
-            {
-                string headerValue = authHeader.ToString();
-                if (!headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                    return Unauthorized("401 Unauthorized: פורמט אסימון לא תקין.");
-
-                string token = headerValue.Substring("Bearer ".Length).Trim();
-                if (!_tokenService.TryGetUserId(token, out int userId))
-                    return Unauthorized("401 Unauthorized: יש להתחבר למערכת עם אסימון בתוקף.");
-
-                var user = _shiftlyService.GetUserById(userId);
-                if (user == null)
-                    return Unauthorized("401 Unauthorized: המשתמש לא נמצא או שאינו פעיל.");
-
-                resolvedRole = user.RoleName;
-            }
-            else if (string.IsNullOrWhiteSpace(resolvedRole))
-            {
+            if (!Request.Headers.TryGetValue("Authorization", out var authHeader))
                 return Unauthorized("401 Unauthorized: חובה להתחבר למערכת.");
-            }
+
+            string headerValue = authHeader.ToString();
+            if (!headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                return Unauthorized("401 Unauthorized: פורמט אסימון לא תקין.");
+
+            string token = headerValue.Substring("Bearer ".Length).Trim();
+            if (!_tokenService.TryGetUserId(token, out int userId))
+                return Unauthorized("401 Unauthorized: יש להתחבר למערכת עם אסימון בתוקף.");
+
+            var user = _shiftlyService.GetUserById(userId);
+            if (user == null)
+                return Unauthorized("401 Unauthorized: המשתמש לא נמצא או שאינו פעיל.");
 
             // SEC-M08: Strict backend enforcement. Non-HRAdmin requests return 403 Forbidden.
-            if (resolvedRole != "HRAdmin")
+            if (user.RoleName != "HRAdmin")
             {
                 return StatusCode(403, "403 Forbidden: גישה נדחתה. נדרשת הרשאת HRAdmin.");
             }
